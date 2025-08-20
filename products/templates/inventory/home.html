@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="content-card">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <h1 class="mb-0">Панель управления</h1>
+        <div class="d-flex gap-2">
+            <a href="{% url 'add_product' %}" class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-plus-circle me-1"></i> Добавить Товар
+            </a>
+            <a href="{% url 'stock_entry' %}" class="btn btn-sm btn-outline-success">
+                <i class="fas fa-arrow-down me-1"></i> Добавить Запас
+            </a>
+            <a href="{% url 'sale_entry' %}" class="btn btn-sm btn-outline-warning">
+                <i class="fas fa-cash-register me-1"></i> Зафиксировать Продажу
+            </a>
+            <a href="{% url 'return_entry' %}" class="btn btn-sm btn-outline-info">
+                <i class="fas fa-undo-alt me-1"></i> Возврат
+            </a>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <!-- Статистика -->
+        <div class="col-md-3">
+            <div class="stat-card bg-primary bg-opacity-10">
+                <i class="fas fa-boxes text-primary"></i>
+                <h3>{{ products.count }}</h3>
+                <p>Всего Товаров</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-success bg-opacity-10">
+                <i class="fas fa-warehouse text-success"></i>
+                <h3>{{ inventory|length }}</h3>
+                <p>Товаров на Складе</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-warning bg-opacity-10">
+                <i class="fas fa-chart-line text-warning"></i>
+                <h3>{{ today_sales.count }}</h3>
+                <p>Сегодняшний Продажа</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card bg-info bg-opacity-10">
+                <i class="fas fa-exchange-alt text-info"></i>
+                <h3>0</h3>
+                <p>Недавние Возвраты</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Список продуктов -->
+        <div class="col-lg-6 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2>Товары</h2>
+                <a href="{% url 'add_product' %}" class="btn btn-sm btn-primary">
+                    <i class="fas fa-plus"></i> Добавить Новый
+                </a>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Название</th>
+                            <th>Категория</th>
+                            <th>Единица</th>
+                            <th>Цена</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                        <tr>
+                            <td>
+                                <a href="#" class="text-decoration-none">{{ product.name }}</a>
+                            </td>
+                            <td>{{ product.category.name }}</td>
+                            <td>{{ product.unit.name }}</td>
+                            <td>{{ product.stocEntry.last.price_per_unit|default:"0.00" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">Товаров не найдено</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Инвентарь -->
+        <div class="col-lg-6 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2>Склад</h2>
+                <a href="{% url 'stock_entry' %}" class="btn btn-sm btn-success">
+                    <i class="fas fa-plus"></i> Добавить Запас
+                </a>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Товар</th>
+                            <th>Количество</th>
+                            <th>Последнее Обновление</th>
+                            <th>Статус</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in inventory %}
+                        <tr>
+                            <td>{{ item.product.name }}</td>
+                            <td>
+                                <span class="badge bg-primary rounded-pill">
+                                    {{ item.quantity }} {{ item.product.unit.name }}
+                                </span>
+                            </td>
+                            <td>{{ item.updated_at|date:"M d, Y" }}</td>
+                            <td>
+                                {% if item.quantity < 10 %}
+                                <span class="badge bg-danger">Низкий уровень запасов</span>
+                                {% elif item.quantity < 20 %}
+                                <span class="badge bg-warning">Осталось менее 20</span>
+                                {% else %}
+                                <span class="badge bg-success">Осталось больше 20</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted">No inventory items found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- График (заглушка) -->
+    <div class="mt-5">
+    {% if sales_summary_today %}
+    <h2 class="mt-5 mb-3 fw-bold text-primary">Сегодняшние Продажи</h2>
+    <p class="text-muted">Товары, проданные сегодня:</p>
+
+    <div class="bg-white shadow-sm rounded-4 p-4">
+        <div class="row row-cols-1 row-cols-md-2 g-3">
+            {% for i in sales_summary_today %}
+            <div class="col">
+                <div class="card h-100 border-0 shadow-sm">
+                    <div class="card-body text-start">
+                        <h5 class="card-title mb-2">
+                            <i class="fas fa-box text-success me-2"></i>{{ i.product.name }}
+                        </h5>
+                        <p class="card-text text-muted">Количество: <strong>{{ i.quantity }}</strong></p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% else %}
+    <div class="bg-white shadow-sm p-5 rounded-4 text-center text-muted border border-light-subtle">
+        <i class="fas fa-shopping-cart fa-3x mb-3 text-secondary"></i>
+        <h4 class="fw-semibold text-secondary">Нет Продаж Сегодня</h4>
+        <p class="mb-0">Пока что нет продаж на сегодня. Продолжайте добавлять товары и фиксировать продажи!</p>
+    </div>
+    {% endif %}
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .table-hover tbody tr:hover {
+        background-color: rgba(67, 97, 238, 0.05);
+        transform: scale(1.01);
+        transition: transform 0.2s ease;
+    }
+    
+    th {
+        font-weight: 600;
+        color: #495057;
+    }
+    
+    .badge {
+        font-weight: 500;
+        padding: 5px 10px;
+    }
+</style>
+{% endblock %}
